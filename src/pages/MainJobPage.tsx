@@ -8,14 +8,15 @@ import DailyNoteEditor from '../components/modals/DailyNoteEditor';
 import ExportSection from '../components/export/ExportSection';
 import FAB from '../components/ui/FAB';
 import EmptyState from '../components/ui/EmptyState';
-import type { Category } from '../models/types';
+import type { Category, Task } from '../models/types';
 
 export default function MainJobPage() {
   const { currentDate, taskState, noteState } = useAppContext();
-  const { tasks, addTask, toggleTask, deleteTask } = taskState;
+  const { tasks, addTask, toggleTask, deleteTask, updateTask } = taskState;
   const { note, saveNote } = noteState;
   const [showAddModal, setShowAddModal] = useState(false);
   const [showNoteEditor, setShowNoteEditor] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const mainTasks = tasks.filter((t) => t.category === 'main');
   const slottedTasks = mainTasks.filter((t) => t.timeSlotStart);
@@ -31,6 +32,30 @@ export default function MainJobPage() {
       ...data,
       category: 'main' as Category,
     });
+  };
+
+  const handleUpdate = async (id: string, data: {
+    title: string;
+    date: string;
+    timeSlotStart?: string;
+    timeSlotEnd?: string;
+  }) => {
+    await updateTask(id, {
+      title: data.title,
+      timeSlotStart: data.timeSlotStart ?? null,
+      timeSlotEnd: data.timeSlotEnd ?? null,
+    });
+    setEditingTask(null);
+  };
+
+  const handleEdit = (task: Task) => {
+    setEditingTask(task);
+    setShowAddModal(true);
+  };
+
+  const handleClose = () => {
+    setShowAddModal(false);
+    setEditingTask(null);
   };
 
   return (
@@ -59,6 +84,7 @@ export default function MainJobPage() {
                 tasks={slottedTasks}
                 onToggle={toggleTask}
                 onDelete={deleteTask}
+                onEdit={handleEdit}
               />
             </div>
           )}
@@ -75,6 +101,7 @@ export default function MainJobPage() {
                   task={task}
                   onToggle={toggleTask}
                   onDelete={deleteTask}
+                  onEdit={handleEdit}
                 />
               ))}
             </div>
@@ -94,14 +121,16 @@ export default function MainJobPage() {
       </div>
 
       {/* FAB */}
-      <FAB onClick={() => setShowAddModal(true)} label="添加主业任务" />
+      <FAB onClick={() => { setEditingTask(null); setShowAddModal(true); }} label="添加主业任务" />
 
-      {/* Modals */}
+      {/* Add / Edit Modal */}
       <AddMainJobTaskModal
         isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
+        onClose={handleClose}
         onAdd={handleAdd}
+        onUpdate={handleUpdate}
         defaultDate={currentDate}
+        editTask={editingTask}
       />
 
       <DailyNoteEditor

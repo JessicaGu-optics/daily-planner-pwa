@@ -6,9 +6,10 @@ interface TimelineViewProps {
   tasks: Task[];
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onEdit?: (task: Task) => void;
 }
 
-export default function TimelineView({ tasks, onToggle, onDelete }: TimelineViewProps) {
+export default function TimelineView({ tasks, onToggle, onDelete, onEdit }: TimelineViewProps) {
   const hours: number[] = [];
   for (let h = TIMELINE_START_HOUR; h <= TIMELINE_END_HOUR; h++) {
     hours.push(h);
@@ -59,20 +60,36 @@ export default function TimelineView({ tasks, onToggle, onDelete }: TimelineView
               className="absolute left-14 right-2 z-10"
               style={{ top: `${top}px`, height: `${height}px` }}
             >
-              <button
-                onClick={() => onToggle(task.id)}
-                className={`w-full h-full rounded-lg px-3 py-1 text-left text-xs transition-all ${
-                  task.completed
-                    ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-500 dark:text-blue-400 line-through'
-                    : 'bg-blue-500 text-white shadow-md active:scale-[0.98]'
-                }`}
-              >
-                <span className="block truncate font-medium">{task.title}</span>
-                <span className="block opacity-75 text-[10px]">
-                  {task.timeSlotStart}
-                  {task.timeSlotEnd ? ` - ${task.timeSlotEnd}` : ''}
-                </span>
-              </button>
+              <div className="flex gap-1 w-full h-full">
+                <button
+                  onClick={() => onToggle(task.id)}
+                  className={`flex-1 h-full rounded-lg px-3 py-1 text-left text-xs transition-all ${
+                    task.completed
+                      ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-500 dark:text-blue-400 line-through'
+                      : 'bg-blue-500 text-white shadow-md active:scale-[0.98]'
+                  }`}
+                >
+                  <span className="block truncate font-medium">{task.title}</span>
+                  <span className="block opacity-75 text-[10px]">
+                    {task.timeSlotStart}
+                    {task.timeSlotEnd ? ` - ${task.timeSlotEnd}` : ''}
+                  </span>
+                </button>
+                {onEdit && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(task);
+                    }}
+                    className="flex-shrink-0 w-6 h-full flex items-center justify-center rounded-lg bg-white/20 text-white hover:bg-white/30 transition-colors"
+                    aria-label="编辑"
+                  >
+                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}

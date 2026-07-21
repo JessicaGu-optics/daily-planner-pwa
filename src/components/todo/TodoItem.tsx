@@ -13,7 +13,6 @@ export default function TodoItem({ task, onToggle, onDelete, onEdit }: TodoItemP
   const [swipeX, setSwipeX] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const touchStartX = useRef(0);
-  const touchCurrentX = useRef(0);
   const cat = CATEGORIES[task.category];
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -22,8 +21,7 @@ export default function TodoItem({ task, onToggle, onDelete, onEdit }: TodoItemP
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    touchCurrentX.current = e.touches[0].clientX;
-    const diff = touchStartX.current - touchCurrentX.current;
+    const diff = touchStartX.current - e.touches[0].clientX;
     if (diff > 0 && diff < 120) {
       setSwipeX(diff);
     }
@@ -92,7 +90,7 @@ export default function TodoItem({ task, onToggle, onDelete, onEdit }: TodoItemP
             )}
           </button>
 
-          {/* Content */}
+          {/* Content — tap to edit */}
           <div
             className="flex-1 min-w-0 cursor-pointer"
             onClick={() => onEdit?.(task)}
@@ -114,10 +112,24 @@ export default function TodoItem({ task, onToggle, onDelete, onEdit }: TodoItemP
             )}
           </div>
 
+          {/* Edit button */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit?.(task);
+            }}
+            className="flex-shrink-0 ml-2 p-2 text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 rounded-lg touch-target transition-colors"
+            aria-label="编辑"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+          </button>
+
           {/* Rollover indicator */}
           {task.rolledOverFrom && (
             <span
-              className="flex-shrink-0 ml-2 text-xs text-orange-500 dark:text-orange-400"
+              className="flex-shrink-0 ml-1 text-xs text-orange-500 dark:text-orange-400"
               title={`从 ${task.rolledOverFrom} 顺延`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

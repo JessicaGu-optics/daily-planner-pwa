@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
+import type { Task } from '../../models/types';
 
 interface AddMainJobTaskModalProps {
   isOpen: boolean;
@@ -10,30 +11,67 @@ interface AddMainJobTaskModalProps {
     timeSlotStart?: string;
     timeSlotEnd?: string;
   }) => void;
+  onUpdate?: (id: string, data: {
+    title: string;
+    date: string;
+    timeSlotStart?: string;
+    timeSlotEnd?: string;
+  }) => void;
   defaultDate: string;
+  editTask?: Task | null;
 }
 
 export default function AddMainJobTaskModal({
   isOpen,
   onClose,
   onAdd,
+  onUpdate,
   defaultDate,
+  editTask,
 }: AddMainJobTaskModalProps) {
   const [title, setTitle] = useState('');
   const [hasTime, setHasTime] = useState(true);
   const [timeStart, setTimeStart] = useState('');
   const [timeEnd, setTimeEnd] = useState('');
 
+  const isEditing = !!editTask;
+
+  useEffect(() => {
+    if (editTask) {
+      setTitle(editTask.title);
+      if (editTask.timeSlotStart) {
+        setHasTime(true);
+        setTimeStart(editTask.timeSlotStart);
+        setTimeEnd(editTask.timeSlotEnd || '');
+      } else {
+        setHasTime(false);
+        setTimeStart('');
+        setTimeEnd('');
+      }
+    } else {
+      setTitle('');
+      setHasTime(true);
+      setTimeStart('');
+      setTimeEnd('');
+    }
+  }, [editTask, isOpen]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    onAdd({
+    const data = {
       title: title.trim(),
       date: defaultDate,
       timeSlotStart: hasTime && timeStart ? timeStart : undefined,
       timeSlotEnd: hasTime && timeEnd ? timeEnd : undefined,
-    });
+    };
+
+    if (isEditing && onUpdate) {
+      onUpdate(editTask!.id, data);
+    } else {
+      onAdd(data);
+    }
 
     setTitle('');
     setHasTime(true);
@@ -43,7 +81,7 @@ export default function AddMainJobTaskModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="添加主业任务">
+    <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? '编辑主业任务' : '添加主业任务'}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -93,8 +131,18 @@ export default function AddMainJobTaskModal({
           disabled={!title.trim()}
           className="w-full py-3 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-600 text-white font-medium rounded-xl transition-colors"
         >
-          添加
+          {isEditing ? '保存修改' : '添加'}
         </button>
+
+        {isEditing && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-2.5 text-sm text-gray-500 dark:text-gray-400"
+          >
+            取消
+          </button>
+        )}
       </form>
     </Modal>
   );

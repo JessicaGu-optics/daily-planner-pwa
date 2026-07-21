@@ -9,9 +9,10 @@ import type { Category, Task } from '../models/types';
 
 export default function HomePage() {
   const { currentDate, taskState } = useAppContext();
-  const { tasks, addTask, toggleTask, deleteTask } = taskState;
+  const { tasks, addTask, toggleTask, deleteTask, updateTask } = taskState;
 
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const hasAnyTasks = tasks.length > 0;
 
@@ -23,6 +24,33 @@ export default function HomePage() {
     timeSlotEnd?: string;
   }) => {
     await addTask(data);
+  };
+
+  const handleUpdate = async (id: string, data: {
+    title: string;
+    category: Category;
+    date: string;
+    timeSlotStart?: string;
+    timeSlotEnd?: string;
+  }) => {
+    await updateTask(id, {
+      title: data.title,
+      category: data.category,
+      date: data.date,
+      timeSlotStart: data.timeSlotStart ?? null,
+      timeSlotEnd: data.timeSlotEnd ?? null,
+    });
+    setEditingTask(null);
+  };
+
+  const handleEdit = (task: Task) => {
+    setEditingTask(task);
+    setShowAddModal(true);
+  };
+
+  const handleClose = () => {
+    setShowAddModal(false);
+    setEditingTask(null);
   };
 
   return (
@@ -46,21 +74,24 @@ export default function HomePage() {
               tasks={tasks.filter((t) => t.category === cat.key)}
               onToggle={toggleTask}
               onDelete={deleteTask}
+              onEdit={handleEdit}
             />
           ))}
         </>
       )}
 
-      {/* Modals */}
+      {/* Add / Edit Modal */}
       <AddTodoModal
         isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
+        onClose={handleClose}
         onAdd={handleAdd}
+        onUpdate={handleUpdate}
         defaultDate={currentDate}
+        editTask={editingTask}
       />
 
       {/* FAB */}
-      <FAB onClick={() => setShowAddModal(true)} />
+      <FAB onClick={() => { setEditingTask(null); setShowAddModal(true); }} />
     </div>
   );
 }

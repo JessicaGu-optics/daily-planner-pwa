@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
 import { CATEGORY_LIST } from '../../config/constants';
-import type { Category } from '../../models/types';
+import type { Category, Task } from '../../models/types';
 
 interface AddTodoModalProps {
   isOpen: boolean;
@@ -13,16 +13,26 @@ interface AddTodoModalProps {
     timeSlotStart?: string;
     timeSlotEnd?: string;
   }) => void;
+  onUpdate?: (id: string, data: {
+    title: string;
+    category: Category;
+    date: string;
+    timeSlotStart?: string;
+    timeSlotEnd?: string;
+  }) => void;
   defaultDate: string;
   defaultCategory?: Category;
+  editTask?: Task | null;
 }
 
 export default function AddTodoModal({
   isOpen,
   onClose,
   onAdd,
+  onUpdate,
   defaultDate,
   defaultCategory,
+  editTask,
 }: AddTodoModalProps) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<Category>(defaultCategory || 'main');
@@ -30,17 +40,48 @@ export default function AddTodoModal({
   const [timeStart, setTimeStart] = useState('');
   const [timeEnd, setTimeEnd] = useState('');
 
+  const isEditing = !!editTask;
+
+  // Pre-fill form when editing
+  useEffect(() => {
+    if (editTask) {
+      setTitle(editTask.title);
+      setCategory(editTask.category);
+      if (editTask.timeSlotStart) {
+        setHasTime(true);
+        setTimeStart(editTask.timeSlotStart);
+        setTimeEnd(editTask.timeSlotEnd || '');
+      } else {
+        setHasTime(false);
+        setTimeStart('');
+        setTimeEnd('');
+      }
+    } else {
+      setTitle('');
+      setCategory(defaultCategory || 'main');
+      setHasTime(false);
+      setTimeStart('');
+      setTimeEnd('');
+    }
+  }, [editTask, isOpen, defaultCategory]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    onAdd({
+    const data = {
       title: title.trim(),
       category,
       date: defaultDate,
       timeSlotStart: hasTime && timeStart ? timeStart : undefined,
       timeSlotEnd: hasTime && timeEnd ? timeEnd : undefined,
-    });
+    };
+
+    if (isEditing && onUpdate) {
+      onUpdate(editTask!.id, data);
+    } else {
+      onAdd(data);
+    }
 
     // Reset
     setTitle('');
@@ -52,7 +93,7 @@ export default function AddTodoModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="添加待办">
+    <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? '编辑待办' : '添加待办'}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Title */}
         <div>
@@ -133,8 +174,19 @@ export default function AddTodoModal({
           disabled={!title.trim()}
           className="w-full py-3 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-600 text-white font-medium rounded-xl transition-colors"
         >
-          添加
+          {isEditing ? '保存修改' : '添加'}
         </button>
+
+        {/* Cancel edit */}
+        {isEditing && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-2.5 text-sm text-gray-500 dark:text-gray-400"
+          >
+            取消
+          </button>
+        )}
       </form>
     </Modal>
   );

@@ -57,7 +57,7 @@ export function useTasks(date: string) {
   );
 
   const updateTask = useCallback(
-    async (id: string, updates: Partial<Pick<Task, 'title' | 'timeSlotStart' | 'timeSlotEnd' | 'notes' | 'date'>>) => {
+    async (id: string, updates: Partial<Pick<Task, 'title' | 'category' | 'timeSlotStart' | 'timeSlotEnd' | 'notes' | 'date'>>) => {
       await db.tasks.update(id, { ...updates, updatedAt: getNowISO() });
     },
     []
