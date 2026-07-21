@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Generate PWA Icons</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; }
+    button { padding: 12px 24px; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; }
+    button:hover { background: #2563eb; }
+    .status { margin-top: 12px; color: #666; }
+    .icons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .icon { text-align: center; font-size: 12px; color: #666; }
+    canvas { border: 1px solid #ddd; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h2>PWA Icon Generator</h2>
+  <p>点击按钮生成所有尺寸的 PWA 图标，然后手动保存到 <code>public/icons/</code> 目录。</p>
+  <button onclick="generateAll()">生成所有图标</button>
+  <p class="status" id="status"></p>
+  <div class="icons" id="icons"></div>
+
+  <script>
+    const SIZES = [72, 96, 128, 144, 152, 192, 384, 512];
+
+    function drawIcon(canvas, size) {
+      const ctx = canvas.getContext('2d');
+      canvas.width = size;
+      canvas.height = size;
+      const s = size;
+      const r = s * 0.195;
+
+      // Background
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.roundRect(0, 0, s, s, r);
+      ctx.fill();
+
+      // Clipboard body
+      const cw = s * 0.39;
+      const ch = s * 0.547;
+      const cx = (s - cw) / 2;
+      const cy = s * 0.207;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cw, ch, s * 0.047);
+      ctx.fill();
+
+      // Lines
+      ctx.fillStyle = 'rgba(59,130,246,0.4)';
+      const lx = cx + s * 0.039;
+      ctx.fillRect(lx, cy + s * 0.059, cw * 0.8, s * 0.008);
+      ctx.fillRect(lx, cy + s * 0.098, cw * 0.6, s * 0.008);
+      ctx.fillRect(lx, cy + s * 0.137, cw * 0.7, s * 0.008);
+
+      // Green circle with check
+      const gr = s * 0.094;
+      const gx = s * 0.547;
+      const gy = cy + ch * 0.42;
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'white';
+      ctx.lineWidth = s * 0.016;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(gx - gr * 0.42, gy);
+      ctx.lineTo(gx - gr * 0.12, gy + gr * 0.33);
+      ctx.lineTo(gx + gr * 0.46, gy - gr * 0.3);
+      ctx.stroke();
+
+      // Bottom lines
+      ctx.fillStyle = 'rgba(245,158,11,0.5)';
+      const blx = lx;
+      const bly = cy + ch * 0.68;
+      ctx.fillRect(blx, bly, cw * 0.45, s * 0.008);
+      ctx.fillRect(blx, bly + s * 0.031, cw * 0.35, s * 0.008);
+    }
+
+    function download(canvas, filename) {
+      canvas.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    async function generateAll() {
+      document.getElementById('status').textContent = '生成中...';
+      document.getElementById('icons').innerHTML = '';
+      for (const size of SIZES) {
+        const canvas = document.createElement('canvas');
+        drawIcon(canvas, size);
+        const filename = `icon-${size}x${size}.png`;
+        download(canvas, filename);
+        // Show preview
+        const div = document.createElement('div');
+        div.className = 'icon';
+        const preview = document.createElement('canvas');
+        preview.width = 72; preview.height = 72;
+        preview.getContext('2d').drawImage(canvas, 0, 0, 72, 72);
+        div.appendChild(preview);
+        div.appendChild(document.createElement('br'));
+        div.appendChild(document.createTextNode(`${size}×${size}`));
+        document.getElementById('icons').appendChild(div);
+        await new Promise(r => setTimeout(r, 100));
+      }
+      document.getElementById('status').textContent = '所有图标已下载！请将它们移动到 public/icons/ 目录。';
+    }
+  </script>
+</body>
+</html>
